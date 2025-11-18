@@ -65,11 +65,36 @@ def get_current_user(
         if payload is None:
             raise credentials_exception
         
-        user_id: int = payload.get("sub")
+        # Try to get user_id from payload first (preferred)
+        user_id = payload.get("user_id")
+        
+        # Fallback to sub field for backward compatibility
         if user_id is None:
-            raise credentials_exception
+            sub_value = payload.get("sub")
+            if sub_value is None:
+                raise credentials_exception
+            
+            # sub can be user_id (integer or string) or email (string)
+            # Try to convert to int first (new format: str(user_id))
+            try:
+                user_id = int(sub_value)
+            except (ValueError, TypeError):
+                # sub contains email (old format), query by email instead
+                user = db.query(User).filter(User.email == sub_value).first()
+                if user is None:
+                    raise credentials_exception
+                return user
+        
+        # Ensure user_id is an integer
+        if not isinstance(user_id, int):
+            try:
+                user_id = int(user_id)
+            except (ValueError, TypeError):
+                raise credentials_exception
             
     except JWTError:
+        raise credentials_exception
+    except (ValueError, TypeError):
         raise credentials_exception
     
     user = db.query(User).filter(User.id == user_id).first()

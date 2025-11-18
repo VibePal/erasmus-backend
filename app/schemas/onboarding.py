@@ -62,7 +62,7 @@ class OnboardingResponse(BaseModel):
 
 
 class OnboardingData(BaseModel):
-    user_id: str
+    user_id: int
     onboarding_id: str
     podcast: PodcastInfo
     creator: CreatorInfo

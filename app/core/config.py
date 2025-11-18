@@ -17,8 +17,11 @@ class Settings(BaseSettings):
     ALGORITHM: str = "HS256"
     ACCESS_TOKEN_EXPIRE_MINUTES: int = 60 * 24  # 24 hours
     
-    # CORS
-    ALLOWED_ORIGINS: Union[List[str], str] = ["http://localhost:3000", "http://localhost:5173"]
+    # OpenAI
+    OPENAI_API: str  # OpenAI API key
+    
+    # CORS - Default includes common development ports
+    ALLOWED_ORIGINS: Union[List[str], str] = ["http://localhost:3000", "http://localhost:5173", "http://localhost:8080"]
     
     @field_validator('ALLOWED_ORIGINS', mode='before')
     @classmethod
@@ -26,7 +29,9 @@ class Settings(BaseSettings):
         if isinstance(v, str):
             if v == "*":
                 return ["*"]
-            return [origin.strip() for origin in v.split(",")]
+            # Split by comma and strip whitespace
+            origins = [origin.strip() for origin in v.split(",") if origin.strip()]
+            return origins if origins else ["http://localhost:3000", "http://localhost:5173", "http://localhost:8080"]
         return v
     
     class Config:

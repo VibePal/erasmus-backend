@@ -29,6 +29,7 @@ class UserResponse(BaseModel):
     name: str
     channel_name: str
     is_active: bool
+    onboarding_completed: bool = False
     created_at: datetime
     
     class Config:

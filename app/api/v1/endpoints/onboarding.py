@@ -29,21 +29,36 @@ async def create_onboarding(
     
     if existing_onboarding:
         # Update existing onboarding
-        existing_onboarding.podcast_name = onboarding_data.podcast.name
-        existing_onboarding.podcast_description = onboarding_data.podcast.description
-        existing_onboarding.podcast_topics = onboarding_data.podcast.topics
-        existing_onboarding.podcast_tone = onboarding_data.podcast.tone
-        existing_onboarding.podcast_audience = onboarding_data.podcast.audience
-        existing_onboarding.podcast_goal = onboarding_data.podcast.goal
-        existing_onboarding.podcast_languages = onboarding_data.podcast.languages
-        existing_onboarding.creator_bio = onboarding_data.creator.bio
-        existing_onboarding.creator_writing_style = onboarding_data.creator.writing_style
-        existing_onboarding.creator_platforms = onboarding_data.creator.platforms
-        existing_onboarding.completed = onboarding_data.completed
-        existing_onboarding.timestamp = onboarding_data.timestamp
-        
-        db.commit()
-        db.refresh(existing_onboarding)
+        try:
+            existing_onboarding.podcast_name = onboarding_data.podcast.name
+            existing_onboarding.podcast_description = onboarding_data.podcast.description
+            existing_onboarding.podcast_topics = onboarding_data.podcast.topics
+            existing_onboarding.podcast_tone = onboarding_data.podcast.tone
+            existing_onboarding.podcast_audience = onboarding_data.podcast.audience
+            existing_onboarding.podcast_goal = onboarding_data.podcast.goal
+            existing_onboarding.podcast_languages = onboarding_data.podcast.languages
+            existing_onboarding.creator_bio = onboarding_data.creator.bio
+            existing_onboarding.creator_writing_style = onboarding_data.creator.writing_style
+            existing_onboarding.creator_platforms = onboarding_data.creator.platforms
+            existing_onboarding.completed = onboarding_data.completed
+            existing_onboarding.timestamp = onboarding_data.timestamp
+            
+            # Mark user's onboarding as completed
+            current_user.onboarding_completed = True
+            
+            db.commit()
+            db.refresh(existing_onboarding)
+            db.refresh(current_user)
+        except Exception as e:
+            db.rollback()
+            import traceback
+            error_trace = traceback.format_exc()
+            print(f"Error updating onboarding: {str(e)}")
+            print(f"Traceback: {error_trace}")
+            raise HTTPException(
+                status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+                detail=f"Failed to update onboarding: {str(e)}"
+            )
         
         # Prepare response data
         response_data = OnboardingData(
@@ -82,8 +97,13 @@ async def create_onboarding(
     
     try:
         db.add(new_onboarding)
+        
+        # Mark user's onboarding as completed
+        current_user.onboarding_completed = True
+        
         db.commit()
         db.refresh(new_onboarding)
+        db.refresh(current_user)
         
         # Prepare response data
         response_data = OnboardingData(
@@ -105,6 +125,10 @@ async def create_onboarding(
         
     except Exception as e:
         db.rollback()
+        import traceback
+        error_trace = traceback.format_exc()
+        print(f"Error creating onboarding: {str(e)}")
+        print(f"Traceback: {error_trace}")
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail=f"Failed to create onboarding: {str(e)}"
@@ -162,3 +186,25 @@ async def get_onboarding(
         message="Onboarding information retrieved successfully",
         data=response_data
     )
+
+
+@router.get("/status")
+async def get_onboarding_status(
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db)
+):
+    """
+    Check if the current user has completed onboarding.
+    Returns a simple status indicating whether onboarding is required.
+    """
+    # Check if user has completed onboarding
+    has_completed = current_user.onboarding_completed
+    
+    # Also check if onboarding record exists
+    onboarding = db.query(Onboarding).filter(Onboarding.user_id == current_user.id).first()
+    
+    return {
+        "onboarding_completed": has_completed,
+        "has_onboarding_data": onboarding is not None,
+        "requires_onboarding": not has_completed
+    }

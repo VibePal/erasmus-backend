@@ -45,8 +45,8 @@ def signup(user_data: SignUpRequest, db: Session = Depends(get_db)):
     db.commit()
     db.refresh(new_user)
     
-    # Create access token
-    access_token = create_access_token(data={"sub": new_user.email, "user_id": new_user.id})
+    # Create access token - use user_id as sub (standard JWT practice)
+    access_token = create_access_token(data={"sub": str(new_user.id), "user_id": new_user.id})
     
     return SignUpResponse(
         message="User created successfully",
@@ -87,8 +87,8 @@ def signin(credentials: SignInRequest, db: Session = Depends(get_db)):
             detail="Account is inactive"
         )
     
-    # Create access token
-    access_token = create_access_token(data={"sub": user.email, "user_id": user.id})
+    # Create access token - use user_id as sub (standard JWT practice)
+    access_token = create_access_token(data={"sub": str(user.id), "user_id": user.id})
     
     return SignInResponse(
         message="Sign in successful",

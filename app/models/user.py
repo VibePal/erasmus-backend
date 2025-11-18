@@ -13,6 +13,7 @@ class User(Base):
     name = Column(String, nullable=False)
     channel_name = Column(String, nullable=False)
     is_active = Column(Boolean, default=True)
+    onboarding_completed = Column(Boolean, default=False, nullable=False)  # Track if user has completed onboarding
     created_at = Column(DateTime(timezone=True), server_default=func.now())
     updated_at = Column(DateTime(timezone=True), onupdate=func.now())
     
